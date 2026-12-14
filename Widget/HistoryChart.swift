@@ -34,6 +34,10 @@ struct HistoryChart: View {
         .chartXAxis {
             AxisMarks(values: .stride(by: .day)) { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(.white.opacity(0.12))
+                // Day of the month, centred under each day's span.
+                AxisValueLabel(format: .dateTime.day(), centered: true)
+                    .font(.system(size: 9).monospacedDigit())
+                    .foregroundStyle(Palette.dim)
             }
         }
         .chartYAxis(.hidden)
