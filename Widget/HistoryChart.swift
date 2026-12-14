@@ -33,9 +33,10 @@ struct HistoryChart: View {
         .chartYScale(domain: domain)
         .chartXAxis {
             AxisMarks(values: .stride(by: .day)) { _ in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(.white.opacity(0.12))
-                // Day of the month, centred under each day's span.
-                AxisValueLabel(format: .dateTime.day(), centered: true)
+                // A line at each midnight, labelled with that day of the month.
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(.white.opacity(0.28))
+                AxisTick(length: 3, stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(.white.opacity(0.28))
+                AxisValueLabel(format: .dateTime.day(), anchor: .top)
                     .font(.system(size: 9).monospacedDigit())
                     .foregroundStyle(Palette.dim)
             }
