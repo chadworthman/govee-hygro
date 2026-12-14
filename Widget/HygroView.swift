@@ -21,7 +21,7 @@ struct HygroView: View {
 
     var body: some View {
         HygroContent(rows: entry.rows, history: entry.history, date: entry.date, error: entry.error,
-                     small: family == .systemSmall, large: family == .systemLarge)
+                     small: family == .systemSmall, large: family == .systemLarge, wide: family == .systemExtraLarge)
             .containerBackground(Palette.bg, for: .widget)
     }
 }
@@ -34,20 +34,27 @@ struct HygroContent: View {
     let error: Bool
     let small: Bool
     let large: Bool
+    var wide: Bool = false
 
     var body: some View {
         // Size everything from the space WidgetKit actually gives us, so no family overflows.
         GeometryReader { g in
             let n = CGFloat(max(rows.count, 1))
-            let gap: CGFloat = large ? 8 : 4
+            let gap: CGFloat = large ? 8 : wide ? 10 : 4
             let block = (g.size.height - gap * (n - 1)) / n
-            let rowH = min(46, block)
+            let rowH = min(wide ? 56 : 46, block)
             VStack(spacing: gap) {
                 if rows.isEmpty {
                     Text(error ? "no data" : "…").foregroundStyle(Palette.dim)
                 }
                 ForEach(rows) { row in
-                    if large {
+                    if wide {
+                        // Extra-large: full row with bar, graph beside it at the full block height.
+                        HStack(spacing: 14) {
+                            RowView(row: row, small: false, iconHeight: rowH).frame(width: 320, height: rowH)
+                            HistoryChart(row: row, points: history[row.id] ?? [], now: date).frame(height: block)
+                        }
+                    } else if large {
                         // Large: compact block (no bar; the graph shows the bands) with the graph beside it.
                         HStack(spacing: 10) {
                             CompactRow(row: row, iconHeight: min(44, block * 0.62)).frame(width: 128)
