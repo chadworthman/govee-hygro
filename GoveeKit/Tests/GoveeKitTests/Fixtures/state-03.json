@@ -1,0 +1,32 @@
+{
+ "requestId": "1",
+ "msg": "success",
+ "code": 200,
+ "payload": {
+  "sku": "H5179",
+  "device": "AA:AA:AA:AA:AA:AA:00:03",
+  "capabilities": [
+   {
+    "type": "devices.capabilities.online",
+    "instance": "online",
+    "state": {
+     "value": true
+    }
+   },
+   {
+    "type": "devices.capabilities.property",
+    "instance": "sensorTemperature",
+    "state": {
+     "value": 71.6
+    }
+   },
+   {
+    "type": "devices.capabilities.property",
+    "instance": "sensorHumidity",
+    "state": {
+     "value": 52.9
+    }
+   }
+  ]
+ }
+}

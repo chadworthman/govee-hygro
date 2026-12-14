@@ -1,0 +1,66 @@
+{
+ "code": 200,
+ "message": "success",
+ "data": [
+  {
+   "sku": "H5179",
+   "device": "AA:AA:AA:AA:AA:AA:00:01",
+   "deviceName": "Wifi Thermo - 214e",
+   "type": "devices.types.thermometer",
+   "capabilities": [
+    {
+     "type": "devices.capabilities.property",
+     "instance": "sensorTemperature"
+    },
+    {
+     "type": "devices.capabilities.property",
+     "instance": "sensorHumidity"
+    }
+   ]
+  },
+  {
+   "sku": "H5179",
+   "device": "AA:AA:AA:AA:AA:AA:00:02",
+   "deviceName": "Wifi Thermo - 326ce",
+   "type": "devices.types.thermometer",
+   "capabilities": [
+    {
+     "type": "devices.capabilities.property",
+     "instance": "sensorTemperature"
+    },
+    {
+     "type": "devices.capabilities.property",
+     "instance": "sensorHumidity"
+    }
+   ]
+  },
+  {
+   "sku": "H5179",
+   "device": "AA:AA:AA:AA:AA:AA:00:03",
+   "deviceName": "Wifi Thermo - Office",
+   "type": "devices.types.thermometer",
+   "capabilities": [
+    {
+     "type": "devices.capabilities.property",
+     "instance": "sensorTemperature"
+    },
+    {
+     "type": "devices.capabilities.property",
+     "instance": "sensorHumidity"
+    }
+   ]
+  },
+  {
+   "sku": "H6008",
+   "device": "BB:BB:BB:BB:BB:BB:00:09",
+   "deviceName": "Desk Lamp",
+   "type": "devices.types.light",
+   "capabilities": [
+    {
+     "type": "devices.capabilities.on_off",
+     "instance": "powerSwitch"
+    }
+   ]
+  }
+ ]
+}
