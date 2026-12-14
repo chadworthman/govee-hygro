@@ -18,32 +18,63 @@ enum Palette {
 struct HygroView: View {
     let entry: HygroEntry
     @Environment(\.widgetFamily) private var family
-    private var small: Bool { family == .systemSmall }
-    private var large: Bool { family == .systemLarge }
 
     var body: some View {
-        VStack(spacing: 4) {
-            if entry.rows.isEmpty {
-                Text(entry.error ? "no data" : "…").foregroundStyle(Palette.dim)
-            }
-            ForEach(entry.rows) { row in
-                RowView(row: row, small: small, iconHeight: large ? 58 : 46)
-                if large {
-                    HistoryChart(row: row, points: entry.history[row.id] ?? [], now: entry.date)
-                        .frame(height: 50)
-                        .padding(.leading, 30)
-                        .padding(.bottom, row.id == entry.rows.last?.id ? 0 : 6)
+        HygroContent(rows: entry.rows, history: entry.history, date: entry.date, error: entry.error,
+                     small: family == .systemSmall, large: family == .systemLarge, wide: family == .systemExtraLarge)
+            .containerBackground(Palette.bg, for: .widget)
+    }
+}
+
+/// Widget body without WidgetKit dependencies, so it can be rendered offscreen for previews.
+struct HygroContent: View {
+    let rows: [Row]
+    let history: [String: [HistoryPoint]]
+    let date: Date
+    let error: Bool
+    let small: Bool
+    let large: Bool
+    var wide: Bool = false
+
+    var body: some View {
+        // Size everything from the space WidgetKit actually gives us, so no family overflows.
+        GeometryReader { g in
+            let n = CGFloat(max(rows.count, 1))
+            let gap: CGFloat = large ? 8 : wide ? 10 : 4
+            let block = (g.size.height - gap * (n - 1)) / n
+            let rowH = large ? min(46, block * 0.5) : min(wide ? 56 : 46, block)
+            VStack(spacing: gap) {
+                if rows.isEmpty {
+                    Text(error ? "no data" : "…").foregroundStyle(Palette.dim)
+                }
+                ForEach(rows) { row in
+                    if wide {
+                        // Extra-large: graph beside each row, using the full block height.
+                        HStack(spacing: 14) {
+                            RowView(row: row, small: false, iconHeight: rowH).frame(width: 320, height: rowH)
+                            HistoryChart(row: row, points: history[row.id] ?? [], now: date).frame(height: block)
+                        }
+                    } else {
+                    VStack(spacing: 2) {
+                        RowView(row: row, small: small, iconHeight: rowH).frame(height: rowH)
+                        if large {
+                            HistoryChart(row: row, points: history[row.id] ?? [], now: date)
+                                .frame(height: max(16, block - rowH - 2))
+                                .padding(.leading, rowH + 10)
+                        }
+                    }
+                    }
                 }
             }
+            .frame(width: g.size.width, height: g.size.height)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topTrailing) {
-            if entry.error {
+            if error {
                 Circle().fill(Palette.alert).frame(width: 6, height: 6).offset(x: 4, y: -4)
             }
         }
         .environment(\.colorScheme, .dark)
-        .containerBackground(Palette.bg, for: .widget)
     }
 }
 
