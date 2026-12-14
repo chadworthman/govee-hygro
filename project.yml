@@ -33,6 +33,9 @@ targets:
       - Widget
       - path: Config.local.json
         buildPhase: resources
+      - path: Backfill
+        buildPhase: resources
+        optional: true
     dependencies:
       - package: GoveeKit
     info:

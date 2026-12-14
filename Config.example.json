@@ -3,6 +3,6 @@
   "unit": "C",
   "sensors": {
     "Wifi Thermo - Office": { "tempMin": 16, "tempMax": 26, "humMin": 30, "humMax": 60 },
-    "Wifi Thermo - 214e":   { "icon": "🎸", "image": "214e", "humMin": 40, "humMax": 60, "humWarnMin": 45, "humWarnMax": 55 }
+    "Wifi Thermo - 214e":   { "icon": "🎸", "image": "214e", "tilt": 45, "humMin": 40, "humMax": 60, "humWarnMin": 45, "humWarnMax": 55 }
   }
 }

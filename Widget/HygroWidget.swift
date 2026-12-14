@@ -11,9 +11,9 @@ struct HygroEntry: TimelineEntry {
     var history: [String: [HistoryPoint]] { snapshot?.history ?? [:] }
 
     static let sample: [Row] = [
-        Row(id: "1", name: "214e", icon: "🎸", image: "214e", temp: "21.2°", humidity: "50%", humidityValue: 50, humMin: 40, humMax: 60, humWarnMin: 45, humWarnMax: 55, age: "4m", alert: false, stale: false),
-        Row(id: "2", name: "326ce", icon: "🎸", image: "326ce", temp: "20.7°", humidity: "56%", humidityValue: 55.7, humMin: 40, humMax: 60, humWarnMin: 45, humWarnMax: 55, age: "4m", alert: false, warn: true, stale: false),
-        Row(id: "3", name: "Office", temp: "21.9°", humidity: "53%", humidityValue: 52.9, humMin: 30, humMax: 60, age: "4m", alert: false, stale: false),
+        Row(id: "1", name: "214e", icon: "🎸", image: "214e", tilt: 45, temp: "21.2°", humidity: "50%", humidityValue: 50, humMin: 40, humMax: 60, humWarnMin: 45, humWarnMax: 55, age: "4m", alert: false, stale: false),
+        Row(id: "2", name: "326ce", icon: "🎸", image: "326ce", tilt: 45, temp: "20.7°", humidity: "56%", humidityValue: 55.7, humMin: 40, humMax: 60, humWarnMin: 45, humWarnMax: 55, age: "4m", alert: false, warn: true, stale: false),
+        Row(id: "3", name: "Office", image: "office", temp: "21.9°", humidity: "53%", humidityValue: 52.9, humMin: 30, humMax: 60, age: "4m", alert: false, stale: false),
     ]
 }
 
@@ -49,7 +49,18 @@ struct Provider: TimelineProvider {
               let config = try? JSONDecoder().decode(Config.self, from: data) else {
             return HygroEntry(date: .now, rows: [], error: true)
         }
-        let snap = await GoveeClient(apiKey: config.apiKey).snapshot()
+        let cache = ReadingCache()
+        var snap = await GoveeClient(apiKey: config.apiKey, cache: cache).snapshot()
+        // One-time backfill from Govee app CSV exports bundled as "<device name>.csv".
+        var imported = false
+        for r in snap.readings {
+            if let url = Bundle.main.url(forResource: r.sensor.name, withExtension: "csv"),
+               let data = try? Data(contentsOf: url),
+               let points = try? parseGoveeCSV(data) {
+                imported = cache.importHistory(points, device: r.sensor.device, key: url.lastPathComponent, now: .now) || imported
+            }
+        }
+        if imported { snap = Snapshot(readings: snap.readings, error: snap.error, history: cache.history) }
         let now = Date()
         return HygroEntry(date: now, rows: rows(from: snap, config: config, now: now), error: snap.error,
                           snapshot: snap, config: config)

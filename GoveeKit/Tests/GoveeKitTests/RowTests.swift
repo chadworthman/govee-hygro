@@ -104,4 +104,10 @@ final class RowTests: XCTestCase {
         XCTAssertFalse(r(61).warn); XCTAssertTrue(r(61).alert)
         XCTAssertEqual(r(50).humWarnMin, 45); XCTAssertEqual(r(50).humWarnMax, 55)
     }
+
+    func test_row_carriesTilt() {
+        let c = config(.C, ["Wifi Thermo - 214e": SensorSettings(image: "214e", tilt: 45)])
+        XCTAssertEqual(row(reading(guitar), c).tilt, 45)
+        XCTAssertEqual(row(reading(office), c).tilt, 0)
+    }
 }

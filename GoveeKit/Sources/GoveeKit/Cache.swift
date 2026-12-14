@@ -23,6 +23,11 @@ public final class ReadingCache: @unchecked Sendable {
         set { save(newValue, historyKey) }
     }
 
+    var importedKeys: Set<String> {
+        get { load("importedKeys") ?? [] }
+        set { save(newValue, "importedKeys") }
+    }
+
     public func record(_ readings: [Reading], now: Date) {
         let cutoff = now.addingTimeInterval(-historyWindow)
         var h = history

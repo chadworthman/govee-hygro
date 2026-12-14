@@ -83,16 +83,16 @@ struct RowView: View {
            let url = Bundle.main.url(forResource: name, withExtension: "png"),
            let img = NSImage(contentsOf: url) {
             // Light rim so dark finishes (326ce sunburst) separate from the background.
-            // Tilted 45° (headstock up-right) like it's being played; scaled so the diagonal fits the row.
+            // Optionally tilted (guitars at 45°, headstock up-right); scaled so the diagonal fits the row.
             Image(nsImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
-                .frame(height: iconHeight * 1.12)
-                .rotationEffect(.degrees(45))
+                .frame(height: row.tilt == 0 ? nil : iconHeight * 1.12)
+                .rotationEffect(.degrees(row.tilt))
                 .shadow(color: .white.opacity(0.55), radius: 0.6)
                 .shadow(color: .white.opacity(0.35), radius: 2.5)
         } else if let icon = row.icon {
             Text(icon).font(.system(size: 18))
         } else {
-            Image(systemName: "house.fill").font(.system(size: 13)).foregroundStyle(Palette.dim)
+            Image(systemName: "laptopcomputer").font(.system(size: 20)).foregroundStyle(Palette.dim)
         }
     }
 }

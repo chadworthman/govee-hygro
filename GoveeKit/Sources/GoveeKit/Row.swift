@@ -5,6 +5,7 @@ public struct Row: Equatable, Sendable, Identifiable {
     public let name: String
     public let icon: String?
     public let image: String?
+    public let tilt: Double
     public let temp: String
     public let humidity: String
     public let humidityValue: Double
@@ -16,11 +17,11 @@ public struct Row: Equatable, Sendable, Identifiable {
     public let alert: Bool
     public let warn: Bool
     public let stale: Bool
-    public init(id: String, name: String, icon: String? = nil, image: String? = nil, temp: String, humidity: String,
+    public init(id: String, name: String, icon: String? = nil, image: String? = nil, tilt: Double = 0, temp: String, humidity: String,
                 humidityValue: Double, humMin: Double? = nil, humMax: Double? = nil,
                 humWarnMin: Double? = nil, humWarnMax: Double? = nil, age: String, alert: Bool, warn: Bool = false, stale: Bool) {
         self.humWarnMin = humWarnMin; self.humWarnMax = humWarnMax; self.warn = warn
-        self.id = id; self.name = name; self.icon = icon; self.image = image; self.temp = temp
+        self.id = id; self.name = name; self.icon = icon; self.image = image; self.tilt = tilt; self.temp = temp
         self.humidity = humidity; self.humidityValue = humidityValue; self.humMin = humMin; self.humMax = humMax
         self.age = age; self.alert = alert; self.stale = stale
     }
@@ -47,7 +48,7 @@ public func rows(from snapshot: Snapshot, config: Config, now: Date) -> [Row] {
         let warn = !alert && [s.humWarnMin.map { r.humidity < $0 }, s.humWarnMax.map { r.humidity > $0 }].contains(true)
         let ago = now.timeIntervalSince(r.fetchedAt)
         let name = r.sensor.name.hasPrefix(defaultPrefix) ? String(r.sensor.name.dropFirst(defaultPrefix.count)) : r.sensor.name
-        return Row(id: r.sensor.device, name: name, icon: s.icon, image: s.image,
+        return Row(id: r.sensor.device, name: name, icon: s.icon, image: s.image, tilt: s.tilt ?? 0,
                    temp: String(format: "%.1f°", t),
                    humidity: String(format: "%.0f%%", r.humidity),
                    humidityValue: r.humidity, humMin: s.humMin, humMax: s.humMax,
