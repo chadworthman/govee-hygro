@@ -9,6 +9,10 @@ public struct Row: Equatable, Sendable, Identifiable {
     public let age: String
     public let alert: Bool
     public let stale: Bool
+    public init(name: String, icon: String?, temp: String, humidity: String, age: String, alert: Bool, stale: Bool) {
+        self.name = name; self.icon = icon; self.temp = temp; self.humidity = humidity
+        self.age = age; self.alert = alert; self.stale = stale
+    }
 }
 
 let staleAfter: TimeInterval = 30 * 60
