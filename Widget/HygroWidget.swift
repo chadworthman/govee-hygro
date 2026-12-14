@@ -75,6 +75,6 @@ struct HygroWidget: Widget {
         }
         .configurationDisplayName("Hygro")
         .description("Govee temperature and humidity")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

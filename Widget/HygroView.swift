@@ -21,7 +21,7 @@ struct HygroView: View {
 
     var body: some View {
         HygroContent(rows: entry.rows, history: entry.history, date: entry.date, error: entry.error,
-                     small: family == .systemSmall, large: family == .systemLarge, wide: family == .systemExtraLarge)
+                     small: family == .systemSmall, large: family == .systemLarge)
             .containerBackground(Palette.bg, for: .widget)
     }
 }
@@ -34,24 +34,23 @@ struct HygroContent: View {
     let error: Bool
     let small: Bool
     let large: Bool
-    var wide: Bool = false
 
     var body: some View {
         // Size everything from the space WidgetKit actually gives us, so no family overflows.
         GeometryReader { g in
             let n = CGFloat(max(rows.count, 1))
-            let gap: CGFloat = large ? 8 : wide ? 10 : 4
+            let gap: CGFloat = large ? 8 : 4
             let block = (g.size.height - gap * (n - 1)) / n
-            let rowH = large ? min(46, block * 0.5) : min(wide ? 56 : 46, block)
+            let rowH = min(46, block)
             VStack(spacing: gap) {
                 if rows.isEmpty {
                     Text(error ? "no data" : "…").foregroundStyle(Palette.dim)
                 }
                 ForEach(rows) { row in
-                    if wide {
-                        // Extra-large: graph beside each row, using the full block height.
-                        HStack(spacing: 14) {
-                            RowView(row: row, small: false, iconHeight: rowH).frame(width: 320, height: rowH)
+                    if large {
+                        // Large: compact block (no bar; the graph shows the bands) with the graph beside it.
+                        HStack(spacing: 10) {
+                            CompactRow(row: row, iconHeight: min(44, block * 0.62)).frame(width: 128)
                             HistoryChart(row: row, points: history[row.id] ?? [], now: date).frame(height: block)
                         }
                     } else {
@@ -114,7 +113,7 @@ struct RowView: View {
         .monospacedDigit()
     }
 
-    @ViewBuilder private var icon: some View {
+    @ViewBuilder var icon: some View {
         if let name = row.image,
            let url = Bundle.main.url(forResource: name, withExtension: "png"),
            let img = NSImage(contentsOf: url) {
@@ -130,6 +129,34 @@ struct RowView: View {
         } else {
             Image(systemName: "laptopcomputer").font(.system(size: 20)).foregroundStyle(Palette.dim)
         }
+    }
+}
+
+/// Large-widget block: photo, name, big humidity, temp · age underneath.
+struct CompactRow: View {
+    let row: Row
+    let iconHeight: CGFloat
+    private var dimmed: Bool { row.stale || row.offline }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            RowView(row: row, small: true, iconHeight: iconHeight).icon
+                .frame(width: iconHeight, height: iconHeight).opacity(dimmed ? 0.4 : 1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(row.name).font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(row.alert ? Palette.alert : Palette.accent).lineLimit(1)
+                Text(row.humidity).font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .foregroundStyle(row.alert ? Palette.alert : row.warn ? Palette.warn : .white)
+                if row.offline {
+                    Text("offline").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.alert)
+                } else {
+                    Text("\(row.temp) · \(row.age)").font(.system(size: 10)).foregroundStyle(Palette.dim)
+                }
+            }
+            .opacity(row.offline ? 1 : dimmed ? 0.4 : 1)
+        }
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
