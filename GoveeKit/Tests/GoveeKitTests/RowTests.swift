@@ -110,4 +110,11 @@ final class RowTests: XCTestCase {
         XCTAssertEqual(row(reading(guitar), c).tilt, 45)
         XCTAssertEqual(row(reading(office), c).tilt, 0)
     }
+
+    func test_row_offlineFlag() {
+        let snap = Snapshot(readings: [reading(office), reading(guitar)], error: true, offline: ["1"])
+        let rs = rows(from: snap, config: config(), now: now)
+        XCTAssertTrue(rs.first { $0.id == "1" }!.offline)
+        XCTAssertFalse(rs.first { $0.id == "3" }!.offline)
+    }
 }

@@ -51,10 +51,11 @@ struct RowView: View {
     let row: Row
     let small: Bool
     var iconHeight: CGFloat = 46
+    private var dimmed: Bool { row.stale || row.offline }
 
     var body: some View {
         HStack(spacing: 10) {
-            icon.frame(width: iconHeight, height: iconHeight)
+            icon.frame(width: iconHeight, height: iconHeight).opacity(dimmed ? 0.4 : 1)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.name)
                     .font(.system(size: 11, weight: .semibold))
@@ -65,17 +66,21 @@ struct RowView: View {
                     .foregroundStyle(row.alert ? Palette.alert : row.warn ? Palette.warn : .white)
             }
             .frame(width: small ? 56 : 62, alignment: .leading)
-            HumidityBar(row: row).frame(height: 10)
+            .opacity(dimmed ? 0.4 : 1)
+            HumidityBar(row: row).frame(height: 10).opacity(dimmed ? 0.4 : 1)
             if !small {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(row.temp).font(.system(size: 13, weight: .medium))
-                    Text(row.age).font(.system(size: 10)).foregroundStyle(Palette.dim)
+                    Text(row.temp).font(.system(size: 13, weight: .medium)).opacity(dimmed ? 0.4 : 1)
+                    if row.offline {
+                        Text("offline").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.alert)
+                    } else {
+                        Text(row.age).font(.system(size: 10)).foregroundStyle(Palette.dim).opacity(dimmed ? 0.4 : 1)
+                    }
                 }
                 .frame(width: 42, alignment: .trailing)
             }
         }
         .monospacedDigit()
-        .opacity(row.stale ? 0.4 : 1)
     }
 
     @ViewBuilder private var icon: some View {

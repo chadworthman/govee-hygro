@@ -19,8 +19,10 @@ public struct Snapshot: Codable, Equatable, Sendable {
     public let error: Bool
     /// Last 7 days of fresh readings per device id.
     public let history: [String: [HistoryPoint]]
-    public init(readings: [Reading], error: Bool, history: [String: [HistoryPoint]] = [:]) {
-        self.readings = readings; self.error = error; self.history = history
+    /// Device ids Govee reported as offline on this fetch.
+    public let offline: Set<String>
+    public init(readings: [Reading], error: Bool, history: [String: [HistoryPoint]] = [:], offline: Set<String> = []) {
+        self.readings = readings; self.error = error; self.history = history; self.offline = offline
     }
 }
 
@@ -49,19 +51,24 @@ public final class GoveeClient: Sendable {
         }
 
         let at = now()
-        let fresh = await withTaskGroup(of: Reading?.self) { group in
+        enum Outcome: Sendable { case reading(Reading), offline(String), failed }
+        let outcomes = await withTaskGroup(of: Outcome.self) { group in
             for s in sensors {
                 group.addTask { [self] in
                     let body = ["requestId": UUID().uuidString, "payload": ["sku": s.sku, "device": s.device]] as [String: Any]
                     guard let json = try? JSONSerialization.data(withJSONObject: body),
-                          let data = try? await self.call("device/state", body: json) else { return nil }
-                    return try? parseReading(data, sensor: s, at: at)
+                          let data = try? await self.call("device/state", body: json) else { return .failed }
+                    do { return .reading(try parseReading(data, sensor: s, at: at)) }
+                    catch GoveeError.offline { return .offline(s.device) }
+                    catch { return .failed }
                 }
             }
-            var out: [Reading] = []
-            for await r in group { if let r { out.append(r) } }
+            var out: [Outcome] = []
+            for await o in group { out.append(o) }
             return out
         }
+        let fresh = outcomes.compactMap { if case .reading(let r) = $0 { r } else { nil } }
+        let offline = Set(outcomes.compactMap { if case .offline(let d) = $0 { d } else { nil } })
 
         var stored = cache.readings
         for r in fresh { stored[r.sensor.device] = r }
@@ -70,7 +77,7 @@ public final class GoveeClient: Sendable {
         if fresh.count < sensors.count { failed = true }
 
         let readings = sensors.compactMap { stored[$0.device] }
-        return Snapshot(readings: readings, error: failed, history: cache.history)
+        return Snapshot(readings: readings, error: failed, history: cache.history, offline: offline)
     }
 
     private func call(_ path: String, body: Data?) async throws -> Data {

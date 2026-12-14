@@ -60,7 +60,7 @@ struct Provider: TimelineProvider {
                 imported = cache.importHistory(points, device: r.sensor.device, key: url.lastPathComponent, now: .now) || imported
             }
         }
-        if imported { snap = Snapshot(readings: snap.readings, error: snap.error, history: cache.history) }
+        if imported { snap = Snapshot(readings: snap.readings, error: snap.error, history: cache.history, offline: snap.offline) }
         let now = Date()
         return HygroEntry(date: now, rows: rows(from: snap, config: config, now: now), error: snap.error,
                           snapshot: snap, config: config)

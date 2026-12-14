@@ -42,6 +42,8 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: Hygro
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:

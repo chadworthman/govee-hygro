@@ -17,9 +17,11 @@ public struct Row: Equatable, Sendable, Identifiable {
     public let alert: Bool
     public let warn: Bool
     public let stale: Bool
+    public let offline: Bool
     public init(id: String, name: String, icon: String? = nil, image: String? = nil, tilt: Double = 0, temp: String, humidity: String,
                 humidityValue: Double, humMin: Double? = nil, humMax: Double? = nil,
-                humWarnMin: Double? = nil, humWarnMax: Double? = nil, age: String, alert: Bool, warn: Bool = false, stale: Bool) {
+                humWarnMin: Double? = nil, humWarnMax: Double? = nil, age: String, alert: Bool, warn: Bool = false, stale: Bool, offline: Bool = false) {
+        self.offline = offline
         self.humWarnMin = humWarnMin; self.humWarnMax = humWarnMax; self.warn = warn
         self.id = id; self.name = name; self.icon = icon; self.image = image; self.tilt = tilt; self.temp = temp
         self.humidity = humidity; self.humidityValue = humidityValue; self.humMin = humMin; self.humMax = humMax
@@ -54,7 +56,8 @@ public func rows(from snapshot: Snapshot, config: Config, now: Date) -> [Row] {
                    humidityValue: r.humidity, humMin: s.humMin, humMax: s.humMax,
                    humWarnMin: s.humWarnMin, humWarnMax: s.humWarnMax,
                    age: ago < 60 ? "now" : ago < 3600 ? "\(Int(ago / 60))m" : "\(Int(ago / 3600))h",
-                   alert: alert, warn: warn, stale: ago > staleAfter)
+                   alert: alert, warn: warn, stale: ago > staleAfter,
+                   offline: snapshot.offline.contains(r.sensor.device))
     }
     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 }
