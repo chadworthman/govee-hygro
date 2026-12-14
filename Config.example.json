@@ -1,7 +1,8 @@
 {
   "apiKey": "YOUR-GOVEE-API-KEY",
   "unit": "C",
-  "limits": {
-    "Wifi Thermo - Office": { "tempMin": 16, "tempMax": 26, "humMin": 30, "humMax": 60 }
+  "sensors": {
+    "Wifi Thermo - Office": { "tempMin": 16, "tempMax": 26, "humMin": 30, "humMax": 60 },
+    "Wifi Thermo - 214e":   { "icon": "🎸", "humMin": 45, "humMax": 55 }
   }
 }

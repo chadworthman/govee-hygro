@@ -41,14 +41,15 @@ final class ClientTests: XCTestCase {
 
     func test_snapshot_sendsApiKeyHeader() async throws {
         final class Spy: Transport, @unchecked Sendable {
+            let lock = NSLock()
             var keys: [String?] = []
             let inner = StubTransport()
             func send(_ r: URLRequest) async throws -> (Data, HTTPURLResponse) {
-                keys.append(r.value(forHTTPHeaderField: "Govee-API-Key")); return try await inner.send(r)
+                lock.withLock { keys.append(r.value(forHTTPHeaderField: "Govee-API-Key")) }
+                return try await inner.send(r)
             }
         }
         let spy = Spy()
-        _ = await client(StubTransport(), at: t0).snapshot()
         let t0 = self.t0; _ = await GoveeClient(apiKey: "k", transport: spy, cache: cache, now: { t0 }).snapshot()
         XCTAssertFalse(spy.keys.isEmpty)
         XCTAssertTrue(spy.keys.allSatisfy { $0 == "k" })

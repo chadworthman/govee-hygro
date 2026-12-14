@@ -1,0 +1,63 @@
+import XCTest
+@testable import GoveeKit
+
+final class RowTests: XCTestCase {
+    let now = Date(timeIntervalSince1970: 2_000_000)
+    let office = Sensor(sku: "H5179", device: "3", name: "Wifi Thermo - Office")
+    let guitar = Sensor(sku: "H5179", device: "1", name: "Wifi Thermo - 214e")
+
+    func config(_ unit: TempUnit = .C, _ sensors: [String: SensorSettings] = [:]) -> Config {
+        Config(apiKey: "k", unit: unit, sensors: sensors)
+    }
+    func reading(_ s: Sensor, _ t: Double = 21.43, h: Double = 43.2, ago: TimeInterval = 0) -> Reading {
+        Reading(sensor: s, tempC: t, humidity: h, fetchedAt: now.addingTimeInterval(-ago))
+    }
+    func row(_ r: Reading, _ c: Config) -> Row { rows(from: Snapshot(readings: [r], error: false), config: c, now: now)[0] }
+
+    func test_row_formatsCelsius() {
+        let r = row(reading(office), config())
+        XCTAssertEqual(r.temp, "21.4°"); XCTAssertEqual(r.humidity, "43%")
+    }
+    func test_row_formatsFahrenheit() {
+        XCTAssertEqual(row(reading(office), config(.F)).temp, "70.6°")
+    }
+    func test_row_age() {
+        XCTAssertEqual(row(reading(office, ago: 30), config()).age, "now")
+        XCTAssertEqual(row(reading(office, ago: 4 * 60), config()).age, "4m")
+        XCTAssertEqual(row(reading(office, ago: 75 * 60), config()).age, "1h")
+    }
+    func test_row_alertWhenAboveHumMax() {
+        let c = config(.C, ["Wifi Thermo - Office": SensorSettings(humMax: 60)])
+        XCTAssertTrue(row(reading(office, h: 61), c).alert)
+        XCTAssertFalse(row(reading(office, h: 59), c).alert)
+    }
+    func test_row_alertWhenBelowTempMin() {
+        let c = config(.C, ["Wifi Thermo - Office": SensorSettings(tempMin: 16)])
+        XCTAssertTrue(row(reading(office, 15.9), c).alert)
+    }
+    func test_row_noLimitsForName_noAlert() {
+        let c = config(.C, ["Wifi Thermo - Typo": SensorSettings(humMax: 10)])
+        XCTAssertFalse(row(reading(office, h: 99), c).alert)
+    }
+    func test_row_staleAfter30min() {
+        XCTAssertTrue(row(reading(office, ago: 31 * 60), config()).stale)
+        XCTAssertFalse(row(reading(office, ago: 29 * 60), config()).stale)
+    }
+    func test_row_trimsPrefixAndUsesIcon() {
+        let c = config(.C, ["Wifi Thermo - 214e": SensorSettings(icon: "🎸")])
+        let r = row(reading(guitar), c)
+        XCTAssertEqual(r.name, "214e"); XCTAssertEqual(r.icon, "🎸")
+        XCTAssertNil(row(reading(office), c).icon)
+    }
+    func test_rows_sortedByName() {
+        let s = Snapshot(readings: [reading(office), reading(guitar)], error: false)
+        XCTAssertEqual(rows(from: s, config: config(), now: now).map(\.name), ["214e", "Office"])
+    }
+    func test_config_decodesExampleShape() throws {
+        let json = #"{"apiKey":"k","unit":"F","sensors":{"Wifi Thermo - 214e":{"icon":"🎸","humMin":45,"humMax":55}}}"#
+        let c = try JSONDecoder().decode(Config.self, from: Data(json.utf8))
+        XCTAssertEqual(c.unit, .F)
+        XCTAssertEqual(c.sensors["Wifi Thermo - 214e"]?.humMin, 45)
+        XCTAssertNil(c.sensors["Wifi Thermo - 214e"]?.tempMax)
+    }
+}
