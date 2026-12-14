@@ -85,7 +85,7 @@ struct RowView: View {
             // Light rim so dark finishes (326ce sunburst) separate from the background.
             // Optionally tilted (guitars at 45°, headstock up-right); scaled so the diagonal fits the row.
             Image(nsImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
-                .frame(height: row.tilt == 0 ? nil : iconHeight * 1.12)
+                .frame(width: row.tilt == 0 ? iconHeight * 0.75 : nil, height: row.tilt == 0 ? nil : iconHeight * 1.12)
                 .rotationEffect(.degrees(row.tilt))
                 .shadow(color: .white.opacity(0.55), radius: 0.6)
                 .shadow(color: .white.opacity(0.35), radius: 2.5)
