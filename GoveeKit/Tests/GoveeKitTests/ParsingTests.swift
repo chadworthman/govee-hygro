@@ -28,4 +28,15 @@ final class ParsingTests: XCTestCase {
         let body = #"{"code":200,"payload":{"capabilities":[{"type":"devices.capabilities.online","instance":"online","state":{"value":false}}]}}"#
         XCTAssertThrowsError(try parseReading(Data(body.utf8), sensor: s, at: .now))
     }
+
+    func test_parseReading_offline_throws() {
+        let s = Sensor(sku: "H5179", device: "x", name: "x")
+        let body = #"{"code":200,"payload":{"capabilities":[{"type":"devices.capabilities.online","instance":"online","state":{"value":false}},{"type":"devices.capabilities.property","instance":"sensorTemperature","state":{"value":70}},{"type":"devices.capabilities.property","instance":"sensorHumidity","state":{"value":50}}]}}"#
+        XCTAssertThrowsError(try parseReading(Data(body.utf8), sensor: s, at: .now))
+    }
+
+    func test_parseReading_integerHumidity() throws {
+        let s = Sensor(sku: "H5179", device: "AA:AA:AA:AA:AA:AA:00:01", name: "Wifi Thermo - 214e")
+        XCTAssertEqual(try parseReading(fixture("state-01"), sensor: s, at: .now).humidity, 55)
+    }
 }

@@ -6,12 +6,13 @@ final class StubTransport: Transport, @unchecked Sendable {
     var failing: Set<String> = []
     var down = false
     var status = 200
+    var devicesBody: Data?
     func send(_ req: URLRequest) async throws -> (Data, HTTPURLResponse) {
         if down { throw URLError(.notConnectedToInternet) }
         let url = req.url!
         func resp(_ code: Int) -> HTTPURLResponse { HTTPURLResponse(url: url, statusCode: code, httpVersion: nil, headerFields: nil)! }
         if status != 200 { return (Data(), resp(status)) }
-        if url.path.hasSuffix("/user/devices") { return (fixture("devices"), resp(200)) }
+        if url.path.hasSuffix("/user/devices") { return (devicesBody ?? fixture("devices"), resp(200)) }
         let body = try JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any]
         let device = (body["payload"] as! [String: Any])["device"] as! String
         if failing.contains(device) { return (Data(), resp(500)) }
@@ -79,6 +80,22 @@ final class ClientTests: XCTestCase {
         let t = StubTransport(); t.status = 401
         let s = await client(t, at: t0).snapshot()
         XCTAssertEqual(s.readings, [])
+        XCTAssertTrue(s.error)
+    }
+
+    func test_snapshot_emptyDeviceList_keepsCachedSensorsWithError() async {
+        _ = await client(StubTransport(), at: t0).snapshot()
+        let t = StubTransport(); t.devicesBody = Data(#"{"code":200,"message":"success","data":[]}"#.utf8)
+        let s = await client(t, at: t0.addingTimeInterval(900)).snapshot()
+        XCTAssertEqual(s.readings.count, 3)
+        XCTAssertTrue(s.error)
+    }
+
+    func test_snapshot_bodyCodeNot200_isError() async {
+        _ = await client(StubTransport(), at: t0).snapshot()
+        let t = StubTransport(); t.devicesBody = Data(#"{"code":429,"message":"rate limited","data":[]}"#.utf8)
+        let s = await client(t, at: t0.addingTimeInterval(900)).snapshot()
+        XCTAssertEqual(s.readings.count, 3)
         XCTAssertTrue(s.error)
     }
 }

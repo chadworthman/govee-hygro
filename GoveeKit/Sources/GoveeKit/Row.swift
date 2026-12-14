@@ -22,7 +22,8 @@ public func rows(from snapshot: Snapshot, config: Config, now: Date) -> [Row] {
     snapshot.readings.map { r in
         let s = config.sensors[r.sensor.name] ?? SensorSettings()
         let t = config.unit == .F ? r.tempC * 9 / 5 + 32 : r.tempC
-        let alert = [s.tempMin.map { r.tempC < $0 }, s.tempMax.map { r.tempC > $0 },
+        // Temperature limits are written in the display unit.
+        let alert = [s.tempMin.map { t < $0 }, s.tempMax.map { t > $0 },
                      s.humMin.map { r.humidity < $0 }, s.humMax.map { r.humidity > $0 }]
             .contains(true)
         let ago = now.timeIntervalSince(r.fetchedAt)

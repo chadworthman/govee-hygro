@@ -60,4 +60,18 @@ final class RowTests: XCTestCase {
         XCTAssertEqual(c.sensors["Wifi Thermo - 214e"]?.humMin, 45)
         XCTAssertNil(c.sensors["Wifi Thermo - 214e"]?.tempMax)
     }
+
+    func test_row_fahrenheitLimitsAreInFahrenheit() {
+        let c = config(.F, ["Wifi Thermo - Office": SensorSettings(tempMin: 60, tempMax: 80)])
+        XCTAssertFalse(row(reading(office, 21.4), c).alert)   // 70.5°F, inside 60–80
+        XCTAssertTrue(row(reading(office, 27.0), c).alert)    // 80.6°F
+    }
+
+    func test_timelineDates_every5MinFor1h() {
+        let d = timelineDates(from: now)
+        XCTAssertEqual(d.count, 13)
+        XCTAssertEqual(d.first, now)
+        XCTAssertEqual(d.last, now.addingTimeInterval(3600))
+        XCTAssertEqual(d[1].timeIntervalSince(d[0]), 300)
+    }
 }
