@@ -74,4 +74,24 @@ final class RowTests: XCTestCase {
         XCTAssertEqual(d.last, now.addingTimeInterval(3600))
         XCTAssertEqual(d[1].timeIntervalSince(d[0]), 300)
     }
+
+    func test_row_carriesBarData() {
+        let c = config(.C, ["Wifi Thermo - 214e": SensorSettings(icon: "🎸", image: "214e", humMin: 45, humMax: 55)])
+        let r = row(reading(guitar, h: 55.4), c)
+        XCTAssertEqual(r.image, "214e")
+        XCTAssertEqual(r.humidityValue, 55.4, accuracy: 0.001)
+        XCTAssertEqual(r.humMin, 45); XCTAssertEqual(r.humMax, 55)
+    }
+
+    func test_barFraction_clampsToScale() {
+        XCTAssertEqual(barFraction(25), 0, accuracy: 0.001)
+        XCTAssertEqual(barFraction(50), 0.5, accuracy: 0.001)
+        XCTAssertEqual(barFraction(75), 1, accuracy: 0.001)
+        XCTAssertEqual(barFraction(10), 0, accuracy: 0.001)
+        XCTAssertEqual(barFraction(95), 1, accuracy: 0.001)
+    }
+
+    func test_row_idIsDevice() {
+        XCTAssertEqual(row(reading(guitar), config()).id, "1")
+    }
 }

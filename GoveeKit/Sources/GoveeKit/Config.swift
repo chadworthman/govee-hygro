@@ -5,10 +5,12 @@ public enum TempUnit: String, Codable, Sendable { case C, F }
 /// Per-sensor display and alert settings, keyed by the device name in the Govee app.
 public struct SensorSettings: Codable, Equatable, Sendable {
     public var icon: String?
+    /// Name of a PNG in the widget bundle (without extension); shown instead of `icon` when present.
+    public var image: String?
     public var tempMin, tempMax, humMin, humMax: Double?
-    public init(icon: String? = nil, tempMin: Double? = nil, tempMax: Double? = nil,
+    public init(icon: String? = nil, image: String? = nil, tempMin: Double? = nil, tempMax: Double? = nil,
                 humMin: Double? = nil, humMax: Double? = nil) {
-        self.icon = icon; self.tempMin = tempMin; self.tempMax = tempMax; self.humMin = humMin; self.humMax = humMax
+        self.icon = icon; self.image = image; self.tempMin = tempMin; self.tempMax = tempMax; self.humMin = humMin; self.humMax = humMax
     }
 }
 

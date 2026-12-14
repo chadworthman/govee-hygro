@@ -6,17 +6,21 @@ struct HygroEntry: TimelineEntry {
     let date: Date
     let rows: [Row]
     let error: Bool
+    var snapshot: Snapshot? = nil
+    var config: Config? = nil
+
+    static let sample: [Row] = [
+        Row(id: "1", name: "214e", icon: "🎸", image: "214e", temp: "21.2°", humidity: "55%", humidityValue: 55, humMin: 45, humMax: 55, age: "4m", alert: false, stale: false),
+        Row(id: "2", name: "326ce", icon: "🎸", image: "326ce", temp: "20.7°", humidity: "56%", humidityValue: 55.7, humMin: 45, humMax: 55, age: "4m", alert: true, stale: false),
+        Row(id: "3", name: "Office", temp: "21.9°", humidity: "53%", humidityValue: 52.9, humMin: 30, humMax: 60, age: "4m", alert: false, stale: false),
+    ]
 }
 
 struct Provider: TimelineProvider {
     static let refresh: TimeInterval = 15 * 60
 
     func placeholder(in context: Context) -> HygroEntry {
-        HygroEntry(date: .now, rows: [
-            Row(name: "214e", icon: "🎸", temp: "21.2°", humidity: "55%", age: "4m", alert: false, stale: false),
-            Row(name: "326ce", icon: "🎸", temp: "20.7°", humidity: "56%", age: "4m", alert: false, stale: false),
-            Row(name: "Office", icon: nil, temp: "22.0°", humidity: "53%", age: "4m", alert: false, stale: false),
-        ], error: false)
+        HygroEntry(date: .now, rows: HygroEntry.sample, error: false)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (HygroEntry) -> Void) {
@@ -28,8 +32,13 @@ struct Provider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<HygroEntry>) -> Void) {
         nonisolated(unsafe) let done = completion
         Task {
-            let entry = await load()
-            done(Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(Self.refresh))))
+            let first = await load()
+            // Same snapshot re-rendered every 5 min so ages tick and stale rows dim even if a reload is late.
+            let entries = timelineDates(from: first.date).map { d in
+                HygroEntry(date: d, rows: first.snapshot.map { rows(from: $0, config: first.config!, now: d) } ?? first.rows,
+                           error: first.error, snapshot: first.snapshot, config: first.config)
+            }
+            done(Timeline(entries: entries, policy: .after(first.date.addingTimeInterval(Self.refresh))))
         }
     }
 
@@ -41,7 +50,8 @@ struct Provider: TimelineProvider {
         }
         let snap = await GoveeClient(apiKey: config.apiKey).snapshot()
         let now = Date()
-        return HygroEntry(date: now, rows: rows(from: snap, config: config, now: now), error: snap.error)
+        return HygroEntry(date: now, rows: rows(from: snap, config: config, now: now), error: snap.error,
+                          snapshot: snap, config: config)
     }
 }
 

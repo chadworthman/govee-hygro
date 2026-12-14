@@ -1,58 +1,109 @@
 import WidgetKit
 import SwiftUI
+import AppKit
 import GoveeKit
+
+enum Palette {
+    static let bg = Color(red: 0.20, green: 0.22, blue: 0.26)
+    static let track = Color.white.opacity(0.10)
+    static let band = Color(red: 0.36, green: 0.78, blue: 0.55).opacity(0.35)
+    static let marker = Color.white
+    static let accent = Color(red: 1.0, green: 0.64, blue: 0.30)
+    static let alert = Color(red: 1.0, green: 0.38, blue: 0.38)
+    static let dim = Color.white.opacity(0.55)
+}
 
 struct HygroView: View {
     let entry: HygroEntry
     @Environment(\.widgetFamily) private var family
-    @Environment(\.colorScheme) private var scheme
-
-    private let accent = Color(red: 1.0, green: 0.62, blue: 0.26)
-    private let alertRed = Color(red: 1.0, green: 0.36, blue: 0.36)
     private var small: Bool { family == .systemSmall }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: small ? 6 : 8) {
+        VStack(spacing: small ? 8 : 10) {
             if entry.rows.isEmpty {
-                Text(entry.error ? "no data" : "…").foregroundStyle(.secondary)
+                Text(entry.error ? "no data" : "…").foregroundStyle(Palette.dim)
             }
-            ForEach(entry.rows) { row in line(row) }
+            ForEach(entry.rows) { RowView(row: $0, small: small) }
         }
-        .font(.system(size: small ? 13 : 15, weight: .medium, design: .monospaced))
-        .monospacedDigit()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topTrailing) {
             if entry.error {
-                Text("!").font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundStyle(alertRed).offset(x: 6, y: -8)
+                Circle().fill(Palette.alert).frame(width: 6, height: 6).offset(x: 4, y: -4)
             }
         }
-        .containerBackground(for: .widget) {
-            scheme == .dark ? Color(red: 0.19, green: 0.21, blue: 0.24) : Color(red: 0.95, green: 0.95, blue: 0.94)
+        .environment(\.colorScheme, .dark)
+        .containerBackground(Palette.bg, for: .widget)
+    }
+}
+
+struct RowView: View {
+    let row: Row
+    let small: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            icon.frame(width: 16, height: 38)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(row.name)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(row.alert ? Palette.alert : Palette.accent)
+                    .lineLimit(1)
+                Text(row.humidity)
+                    .font(.system(size: small ? 20 : 22, weight: .semibold, design: .rounded))
+                    .foregroundStyle(row.alert ? Palette.alert : .white)
+            }
+            .frame(width: small ? 56 : 62, alignment: .leading)
+            HumidityBar(row: row).frame(height: 10)
+            if !small {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(row.temp).font(.system(size: 13, weight: .medium))
+                    Text(row.age).font(.system(size: 10)).foregroundStyle(Palette.dim)
+                }
+                .frame(width: 42, alignment: .trailing)
+            }
         }
+        .monospacedDigit()
+        .opacity(row.stale ? 0.4 : 1)
     }
 
-    @ViewBuilder private func line(_ row: Row) -> some View {
-        HStack(spacing: 8) {
-            Text(row.icon ?? " ").frame(width: 18)
-            Text(row.name).foregroundStyle(row.alert ? alertRed : accent)
-                .lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 4)
-            if !small { Text(row.temp) }
-            Text(row.humidity).foregroundStyle(row.alert ? alertRed : .primary)
-                .fontWeight(row.alert ? .bold : .medium)
-            if !small { Text(row.age).foregroundStyle(.secondary).frame(width: 34, alignment: .trailing) }
+    @ViewBuilder private var icon: some View {
+        if let name = row.image,
+           let url = Bundle.main.url(forResource: name, withExtension: "png"),
+           let img = NSImage(contentsOf: url) {
+            Image(nsImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+        } else if let icon = row.icon {
+            Text(icon).font(.system(size: 18))
+        } else {
+            Image(systemName: "house.fill").font(.system(size: 13)).foregroundStyle(Palette.dim)
         }
-        .opacity(row.stale ? 0.45 : 1)
+    }
+}
+
+/// Track across the shared 25–75 % scale, the target range shaded, a tick at the current reading.
+struct HumidityBar: View {
+    let row: Row
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack(alignment: .leading) {
+                Capsule().fill(Palette.track).frame(height: 4)
+                if let lo = row.humMin, let hi = row.humMax {
+                    Capsule().fill(Palette.band)
+                        .frame(width: max(2, (barFraction(hi) - barFraction(lo)) * w), height: 4)
+                        .offset(x: barFraction(lo) * w)
+                }
+                Capsule().fill(row.alert ? Palette.alert : Palette.marker)
+                    .frame(width: 3, height: h)
+                    .offset(x: barFraction(row.humidityValue) * w - 1.5)
+            }
+            .frame(height: h)
+        }
     }
 }
 
 #Preview(as: .systemMedium) {
     HygroWidget()
 } timeline: {
-    HygroEntry(date: .now, rows: [
-        Row(name: "214e", icon: "🎸", temp: "21.2°", humidity: "55%", age: "4m", alert: false, stale: false),
-        Row(name: "326ce", icon: "🎸", temp: "20.7°", humidity: "58%", age: "4m", alert: true, stale: false),
-        Row(name: "Office", icon: nil, temp: "22.0°", humidity: "53%", age: "41m", alert: false, stale: true),
-    ], error: true)
+    HygroEntry(date: .now, rows: HygroEntry.sample, error: false)
 }
