@@ -19,13 +19,22 @@ struct HygroView: View {
     let entry: HygroEntry
     @Environment(\.widgetFamily) private var family
     private var small: Bool { family == .systemSmall }
+    private var large: Bool { family == .systemLarge }
 
     var body: some View {
-        VStack(spacing: small ? 8 : 10) {
+        VStack(spacing: 4) {
             if entry.rows.isEmpty {
                 Text(entry.error ? "no data" : "…").foregroundStyle(Palette.dim)
             }
-            ForEach(entry.rows) { RowView(row: $0, small: small) }
+            ForEach(entry.rows) { row in
+                RowView(row: row, small: small, iconHeight: large ? 58 : 46)
+                if large {
+                    HistoryChart(row: row, points: entry.history[row.id] ?? [], now: entry.date)
+                        .frame(height: 50)
+                        .padding(.leading, 30)
+                        .padding(.bottom, row.id == entry.rows.last?.id ? 0 : 6)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topTrailing) {
@@ -41,10 +50,11 @@ struct HygroView: View {
 struct RowView: View {
     let row: Row
     let small: Bool
+    var iconHeight: CGFloat = 46
 
     var body: some View {
         HStack(spacing: 10) {
-            icon.frame(width: 20, height: 42)
+            icon.frame(width: iconHeight, height: iconHeight)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.name)
                     .font(.system(size: 11, weight: .semibold))
@@ -73,7 +83,10 @@ struct RowView: View {
            let url = Bundle.main.url(forResource: name, withExtension: "png"),
            let img = NSImage(contentsOf: url) {
             // Light rim so dark finishes (326ce sunburst) separate from the background.
+            // Tilted 45° (headstock up-right) like it's being played; scaled so the diagonal fits the row.
             Image(nsImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+                .frame(height: iconHeight * 1.12)
+                .rotationEffect(.degrees(45))
                 .shadow(color: .white.opacity(0.55), radius: 0.6)
                 .shadow(color: .white.opacity(0.35), radius: 2.5)
         } else if let icon = row.icon {
@@ -116,7 +129,7 @@ struct HumidityBar: View {
     }
 }
 
-#Preview(as: .systemMedium) {
+#Preview(as: .systemLarge) {
     HygroWidget()
 } timeline: {
     HygroEntry(date: .now, rows: HygroEntry.sample, error: false)

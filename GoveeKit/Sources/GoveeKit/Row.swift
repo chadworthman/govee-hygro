@@ -57,3 +57,14 @@ public func rows(from snapshot: Snapshot, config: Config, now: Date) -> [Row] {
     }
     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 }
+
+/// Chart y-range: the sensor's limits ±5 (or the readings ±5 without limits), widened by 2 past any outlier.
+public func chartDomain(humMin: Double?, humMax: Double?, values: [Double]) -> ClosedRange<Double> {
+    guard let vMin = values.min(), let vMax = values.max() else {
+        if let humMin, let humMax { return (humMin - 5)...(humMax + 5) }
+        return barScale
+    }
+    let lo = min(humMin.map { $0 - 5 } ?? vMin - 5, vMin - 2)
+    let hi = max(humMax.map { $0 + 5 } ?? vMax + 5, vMax + 2)
+    return lo...hi
+}

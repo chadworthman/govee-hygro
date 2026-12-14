@@ -8,6 +8,7 @@ struct HygroEntry: TimelineEntry {
     let error: Bool
     var snapshot: Snapshot? = nil
     var config: Config? = nil
+    var history: [String: [HistoryPoint]] { snapshot?.history ?? [:] }
 
     static let sample: [Row] = [
         Row(id: "1", name: "214e", icon: "🎸", image: "214e", temp: "21.2°", humidity: "50%", humidityValue: 50, humMin: 40, humMax: 60, humWarnMin: 45, humWarnMax: 55, age: "4m", alert: false, stale: false),
@@ -63,6 +64,6 @@ struct HygroWidget: Widget {
         }
         .configurationDisplayName("Hygro")
         .description("Govee temperature and humidity")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

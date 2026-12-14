@@ -17,7 +17,11 @@ public struct Snapshot: Codable, Equatable, Sendable {
     public let readings: [Reading]
     /// True when any part of this snapshot came from cache instead of a fresh call.
     public let error: Bool
-    public init(readings: [Reading], error: Bool) { self.readings = readings; self.error = error }
+    /// Last 7 days of fresh readings per device id.
+    public let history: [String: [HistoryPoint]]
+    public init(readings: [Reading], error: Bool, history: [String: [HistoryPoint]] = [:]) {
+        self.readings = readings; self.error = error; self.history = history
+    }
 }
 
 public final class GoveeClient: Sendable {
@@ -62,10 +66,11 @@ public final class GoveeClient: Sendable {
         var stored = cache.readings
         for r in fresh { stored[r.sensor.device] = r }
         cache.readings = stored
+        cache.record(fresh, now: at)
         if fresh.count < sensors.count { failed = true }
 
         let readings = sensors.compactMap { stored[$0.device] }
-        return Snapshot(readings: readings, error: failed)
+        return Snapshot(readings: readings, error: failed, history: cache.history)
     }
 
     private func call(_ path: String, body: Data?) async throws -> Data {
