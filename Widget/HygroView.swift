@@ -42,7 +42,7 @@ struct RowView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            icon.frame(width: 16, height: 38)
+            icon.frame(width: 20, height: 42)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.name)
                     .font(.system(size: 11, weight: .semibold))
@@ -70,7 +70,10 @@ struct RowView: View {
         if let name = row.image,
            let url = Bundle.main.url(forResource: name, withExtension: "png"),
            let img = NSImage(contentsOf: url) {
+            // Light rim so dark finishes (326ce sunburst) separate from the background.
             Image(nsImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+                .shadow(color: .white.opacity(0.55), radius: 0.6)
+                .shadow(color: .white.opacity(0.35), radius: 2.5)
         } else if let icon = row.icon {
             Text(icon).font(.system(size: 18))
         } else {
