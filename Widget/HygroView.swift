@@ -6,10 +6,12 @@ import GoveeKit
 enum Palette {
     static let bg = Color(red: 0.20, green: 0.22, blue: 0.26)
     static let track = Color.white.opacity(0.10)
-    static let band = Color(red: 0.36, green: 0.78, blue: 0.55).opacity(0.35)
+    static let band = Color(red: 0.30, green: 0.55, blue: 0.42)
     static let marker = Color.white
     static let accent = Color(red: 1.0, green: 0.64, blue: 0.30)
     static let alert = Color(red: 1.0, green: 0.38, blue: 0.38)
+    static let warn = Color(red: 1.0, green: 0.85, blue: 0.30)
+    static let warnBand = Color(red: 0.62, green: 0.54, blue: 0.24)
     static let dim = Color.white.opacity(0.55)
 }
 
@@ -50,7 +52,7 @@ struct RowView: View {
                     .lineLimit(1)
                 Text(row.humidity)
                     .font(.system(size: small ? 20 : 22, weight: .semibold, design: .rounded))
-                    .foregroundStyle(row.alert ? Palette.alert : .white)
+                    .foregroundStyle(row.alert ? Palette.alert : row.warn ? Palette.warn : .white)
             }
             .frame(width: small ? 56 : 62, alignment: .leading)
             HumidityBar(row: row).frame(height: 10)
@@ -91,17 +93,26 @@ struct HumidityBar: View {
             let w = g.size.width, h = g.size.height
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.track).frame(height: 4)
+                // Outer limits yellow when an inner (ideal) range exists, which is drawn green on top.
                 if let lo = row.humMin, let hi = row.humMax {
-                    Capsule().fill(Palette.band)
-                        .frame(width: max(2, (barFraction(hi) - barFraction(lo)) * w), height: 4)
-                        .offset(x: barFraction(lo) * w)
+                    band(lo, hi, row.humWarnMin == nil && row.humWarnMax == nil ? Palette.band : Palette.warnBand, w)
                 }
-                Capsule().fill(row.alert ? Palette.alert : Palette.marker)
+                if row.humWarnMin != nil || row.humWarnMax != nil {
+                    band(row.humWarnMin ?? row.humMin ?? barScale.lowerBound,
+                         row.humWarnMax ?? row.humMax ?? barScale.upperBound, Palette.band, w)
+                }
+                Capsule().fill(row.alert ? Palette.alert : row.warn ? Palette.warn : Palette.marker)
                     .frame(width: 3, height: h)
                     .offset(x: barFraction(row.humidityValue) * w - 1.5)
             }
             .frame(height: h)
         }
+    }
+
+    private func band(_ lo: Double, _ hi: Double, _ color: Color, _ w: CGFloat) -> some View {
+        Capsule().fill(color)
+            .frame(width: max(2, (barFraction(hi) - barFraction(lo)) * w), height: 4)
+            .offset(x: barFraction(lo) * w)
     }
 }
 

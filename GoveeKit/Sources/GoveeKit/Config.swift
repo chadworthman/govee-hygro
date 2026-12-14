@@ -8,8 +8,11 @@ public struct SensorSettings: Codable, Equatable, Sendable {
     /// Name of a PNG in the widget bundle (without extension); shown instead of `icon` when present.
     public var image: String?
     public var tempMin, tempMax, humMin, humMax: Double?
+    /// Inner humidity range: outside it (but inside humMin/humMax) is a yellow warning.
+    public var humWarnMin, humWarnMax: Double?
     public init(icon: String? = nil, image: String? = nil, tempMin: Double? = nil, tempMax: Double? = nil,
-                humMin: Double? = nil, humMax: Double? = nil) {
+                humMin: Double? = nil, humMax: Double? = nil, humWarnMin: Double? = nil, humWarnMax: Double? = nil) {
+        self.humWarnMin = humWarnMin; self.humWarnMax = humWarnMax
         self.icon = icon; self.image = image; self.tempMin = tempMin; self.tempMax = tempMax; self.humMin = humMin; self.humMax = humMax
     }
 }

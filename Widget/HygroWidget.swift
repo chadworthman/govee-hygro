@@ -10,8 +10,8 @@ struct HygroEntry: TimelineEntry {
     var config: Config? = nil
 
     static let sample: [Row] = [
-        Row(id: "1", name: "214e", icon: "🎸", image: "214e", temp: "21.2°", humidity: "55%", humidityValue: 55, humMin: 45, humMax: 55, age: "4m", alert: false, stale: false),
-        Row(id: "2", name: "326ce", icon: "🎸", image: "326ce", temp: "20.7°", humidity: "56%", humidityValue: 55.7, humMin: 45, humMax: 55, age: "4m", alert: true, stale: false),
+        Row(id: "1", name: "214e", icon: "🎸", image: "214e", temp: "21.2°", humidity: "50%", humidityValue: 50, humMin: 40, humMax: 60, humWarnMin: 45, humWarnMax: 55, age: "4m", alert: false, stale: false),
+        Row(id: "2", name: "326ce", icon: "🎸", image: "326ce", temp: "20.7°", humidity: "56%", humidityValue: 55.7, humMin: 40, humMax: 60, humWarnMin: 45, humWarnMax: 55, age: "4m", alert: false, warn: true, stale: false),
         Row(id: "3", name: "Office", temp: "21.9°", humidity: "53%", humidityValue: 52.9, humMin: 30, humMax: 60, age: "4m", alert: false, stale: false),
     ]
 }

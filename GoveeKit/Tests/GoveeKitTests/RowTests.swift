@@ -94,4 +94,14 @@ final class RowTests: XCTestCase {
     func test_row_idIsDevice() {
         XCTAssertEqual(row(reading(guitar), config()).id, "1")
     }
+
+    func test_row_warnBetweenWarnAndAlertLimits() {
+        let c = config(.C, ["Wifi Thermo - 214e": SensorSettings(humMin: 40, humMax: 60, humWarnMin: 45, humWarnMax: 55)])
+        func r(_ h: Double) -> Row { row(reading(guitar, h: h), c) }
+        XCTAssertFalse(r(50).warn); XCTAssertFalse(r(50).alert)
+        XCTAssertTrue(r(56).warn);  XCTAssertFalse(r(56).alert)
+        XCTAssertTrue(r(42).warn);  XCTAssertFalse(r(42).alert)
+        XCTAssertFalse(r(61).warn); XCTAssertTrue(r(61).alert)
+        XCTAssertEqual(r(50).humWarnMin, 45); XCTAssertEqual(r(50).humWarnMax, 55)
+    }
 }

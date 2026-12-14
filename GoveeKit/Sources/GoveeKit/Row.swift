@@ -10,11 +10,16 @@ public struct Row: Equatable, Sendable, Identifiable {
     public let humidityValue: Double
     public let humMin: Double?
     public let humMax: Double?
+    public let humWarnMin: Double?
+    public let humWarnMax: Double?
     public let age: String
     public let alert: Bool
+    public let warn: Bool
     public let stale: Bool
     public init(id: String, name: String, icon: String? = nil, image: String? = nil, temp: String, humidity: String,
-                humidityValue: Double, humMin: Double? = nil, humMax: Double? = nil, age: String, alert: Bool, stale: Bool) {
+                humidityValue: Double, humMin: Double? = nil, humMax: Double? = nil,
+                humWarnMin: Double? = nil, humWarnMax: Double? = nil, age: String, alert: Bool, warn: Bool = false, stale: Bool) {
+        self.humWarnMin = humWarnMin; self.humWarnMax = humWarnMax; self.warn = warn
         self.id = id; self.name = name; self.icon = icon; self.image = image; self.temp = temp
         self.humidity = humidity; self.humidityValue = humidityValue; self.humMin = humMin; self.humMax = humMax
         self.age = age; self.alert = alert; self.stale = stale
@@ -39,14 +44,16 @@ public func rows(from snapshot: Snapshot, config: Config, now: Date) -> [Row] {
         let alert = [s.tempMin.map { t < $0 }, s.tempMax.map { t > $0 },
                      s.humMin.map { r.humidity < $0 }, s.humMax.map { r.humidity > $0 }]
             .contains(true)
+        let warn = !alert && [s.humWarnMin.map { r.humidity < $0 }, s.humWarnMax.map { r.humidity > $0 }].contains(true)
         let ago = now.timeIntervalSince(r.fetchedAt)
         let name = r.sensor.name.hasPrefix(defaultPrefix) ? String(r.sensor.name.dropFirst(defaultPrefix.count)) : r.sensor.name
         return Row(id: r.sensor.device, name: name, icon: s.icon, image: s.image,
                    temp: String(format: "%.1f°", t),
                    humidity: String(format: "%.0f%%", r.humidity),
                    humidityValue: r.humidity, humMin: s.humMin, humMax: s.humMax,
+                   humWarnMin: s.humWarnMin, humWarnMax: s.humWarnMax,
                    age: ago < 60 ? "now" : ago < 3600 ? "\(Int(ago / 60))m" : "\(Int(ago / 3600))h",
-                   alert: alert, stale: ago > staleAfter)
+                   alert: alert, warn: warn, stale: ago > staleAfter)
     }
     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 }
