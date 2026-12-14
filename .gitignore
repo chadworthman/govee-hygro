@@ -1,0 +1,5 @@
+Config.local.json
+build/
+*.xcodeproj
+.build/
+.DS_Store
